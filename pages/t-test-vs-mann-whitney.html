@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>独立 t 检验 vs Mann-Whitney U 检验怎么选？正态性误区与非参数边界 | 溯因推演台</title>
+  <meta name="description" content="非正态就一定要用 Mann-Whitney U 检验吗？正态性检验功效问题、t 检验稳健性条件、方差不齐时 Welch t 检验与秩和检验的区别全解析。">
+  <link rel="canonical" href="https://aaarrrthur.github.io/suyin-stats-lab/pages/t-test-vs-mann-whitney.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav-inner"><a class="brand" href="../index.html"><span class="brand-mark">溯</span><span>溯因推演台 · 检验选择</span></a><nav class="nav-links"><a href="../index.html#wizard">逻辑推演器</a><a href="../index.html#analyze">上传 CSV 体检</a></nav></div></header>
+<main class="container" style="padding:36px 20px 60px;">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="eyebrow">参数 vs 非参数：别被“P<0.05 不正态就换秩和”带偏</div>
+    <h1 style="margin:0 0 10px;">独立样本 t 检验 vs Mann-Whitney U 检验</h1>
+    <p class="muted">很多人以为：正态用 t，不正态用 Mann-Whitney。真实统计逻辑比这精细得多，而且它们检验的根本不是同一个假设。</p>
+  </div>
+  <div class="card" style="margin-bottom:20px;">
+    <h3>一分钟对照表</h3>
+    <table class="data-table"><thead><tr><th>维度</th><th>独立样本 t 检验 / Welch t</th><th>Mann-Whitney U 检验</th></tr></thead><tbody>
+      <tr><td>比较的核心对象</td><td>两组<strong>均值</strong>之差</td><td>两组<strong>分布位置/秩次</strong>差异（随机抽 A 大于随机抽 B 的概率）</td></tr>
+      <tr><td>描述统计搭配</td><td>均数 ± 标准差（x̄±s）</td><td>中位数（四分位数）[M(P₂₅, P₇₅)]</td></tr>
+      <tr><td>方差不齐怎么办</td><td>直接改用 <strong>Welch t 检验</strong>（别急着换非参数）</td><td>分布形状不同且样本量悬殊时，显著可能来自形状差异</td></tr>
+      <tr><td>离群值敏感性</td><td>敏感（会被极端值拉偏均值）</td><td>不敏感（只看排名顺序，不看极端值多大）</td></tr>
+      <tr><td>对数正态偏态（如费用）</td><td>先考虑对数变换后再做 t 检验</td><td>可用，且结论通常稳健</td></tr>
+    </tbody></table>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>动手试：两组不同方差下的数据表现</h3>
+      <p class="muted-sm">模拟 A 组均值 50、SD=5（n=20），B 组均值 52、SD=15（n=20），方差差 9 倍。点击生成随机样本分别跑普通 t、Welch t 与 Mann-Whitney：</p>
+      <button id="sim" class="btn btn-primary mt-12">模拟 100 次实验看假阳性率</button>
+      <div id="sim-out" class="mt-12"></div>
+    </div>
+    <div class="card">
+      <h3>三条实操决策规则（建议截图保存）</h3>
+      <div class="box box-blue"><strong>规则 1：先看“你关心均值还是位置”。</strong>临床指标如果临床指南用均值制定（如血压 mmHg），均值差更有可解释性，方差不齐首选 Welch t，而不是一刀切转非参数。</div>
+      <div class="box box-amber"><strong>规则 2：小样本正态性检验别迷信。</strong>每组只有 10 例时，Anderson-Darling / Shapiro-Wilk 检验功效极低——即使数据来自严重偏态分布，也可能 P&gt;0.05“没拒绝正态”。一定要配合 Q-Q 图肉眼看尾部。</div>
+      <div class="box box-green"><strong>规则 3：大样本中心极限定理救 t 检验。</strong>当每组样本量达到 30~50 以上，样本均值的抽样分布趋近正态，t 检验对非正态有很好稳健性；但对“厚尾+极端值”例外。</div>
+      <p><a href="../index.html#analyze">去上传你的数据，自动跑正态性 + Q-Q 图 + Levene 方差齐性双口径对照 →</a></p>
+    </div>
+  </div>
+</main>
+<footer class="footer"><div class="container"><p class="muted-sm">© 溯因推演台 Suyin Stats Lab · <a href="https://github.com/AAArrrthur/suyin-stats-lab">GitHub</a> · 模拟采用浏览器本地随机数实时计算</p></div></footer>
+<script src="../src/stats.js"></script>
+<script>
+let seed = 20261230;
+function randn(){ seed = (seed*1664525+1013904223)>>>0; const u1=Math.max(1e-9,((seed%1000000)+0.5)/1000000); seed=(seed*1664525+1013904223)>>>0; const u2=((seed%1000000)+0.5)/1000000; return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2); }
+document.getElementById('sim').addEventListener('click', () => {
+  let cT=0, cW=0, cM=0, N=200;
+  for(let i=0;i<N;i++){
+    const a=Array.from({length:20},()=>50+5*randn()), b=Array.from({length:20},()=>50+15*randn());
+    if(SuyinStats.independentT(a,b,true).pValue<0.05) cT++;
+    if(SuyinStats.independentT(a,b,false).pValue<0.05) cW++;
+    if(SuyinStats.mannWhitney(a,b).pValue<0.05) cM++;
+  }
+  document.getElementById('sim-out').innerHTML = `<div class="box box-red">真实均值差为 <strong>0</strong>（两者无差别），仅方差不等（SD 5 vs 15）时模拟 ${N} 次得到的“假阳性”比例：<br>普通独立 t 检验：<strong>${(cT/N*100).toFixed(1)}%</strong>（理论应≈5%，方差悬殊时明显失真）<br>Welch t 检验：<strong>${(cW/N*100).toFixed(1)}%</strong>（依然紧贴 5%）<br>Mann-Whitney U：<strong>${(cM/N*100).toFixed(1)}%</strong>（样本量相同时近似保持，但不等样本量+异方差时会偏离）</div>`;
+});
+</script>
+</body>
+</html>

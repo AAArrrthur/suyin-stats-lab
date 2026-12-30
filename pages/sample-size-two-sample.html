@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>两独立样本 t 检验样本量在线计算器（精确非中心 t 分布版） | 溯因推演台</title>
+  <meta name="description" content="两组独立样本均值比较需要多少样本？支持直接输入均值差和标准差，基于精确非中心 t 分布计算最小整数样本量与脱落率放大。">
+  <link rel="canonical" href="https://aaarrrthur.github.io/suyin-stats-lab/pages/sample-size-two-sample.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav-inner"><a class="brand" href="../index.html"><span class="brand-mark">溯</span><span>溯因推演台 · 样本量速算</span></a><nav class="nav-links"><a href="../index.html#sample-size">四种样本量模式</a><a href="cohens-d-calculator.html">Cohen's d 计算器</a></nav></div></header>
+<main class="container" style="padding:36px 20px 60px;">
+  <div class="card mb-12" style="margin-bottom:20px;">
+    <div class="eyebrow">免装 G*Power · 无需图形界面折腾</div>
+    <h1 style="margin:0 0 10px;">两独立样本样本量与功效在线计算</h1>
+    <p class="muted">很多新手打开 G*Power 不知道该点 t tests 还是 t test for two means，也不知道参数填哪。这里直接选中文标签，底层用非中心 t 分布精确积分。</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <label class="label">输入方式</label>
+      <select id="inp-mode" class="input"><option value="d">已知效应量 d</option><option value="raw">已知两组均值差 Δ 和标准差 SD</option></select>
+      <div id="field-d"><label class="label">预期 Cohen's d</label><input id="d" class="input" type="number" value="0.5" step="0.05"></div>
+      <div id="field-raw" class="hidden"><div class="grid-2"><div><label class="label">预期均值差 Δ</label><input id="delta" class="input" type="number" value="6" step="0.1"></div><div><label class="label">共同标准差 SD</label><input id="sd" class="input" type="number" value="12" step="0.1"></div></div></div>
+      <div class="grid-3 mt-12">
+        <div><label class="label">α（I 类错误率）</label><input id="alpha" class="input" type="number" value="0.05" step="0.01"></div>
+        <div><label class="label">目标功效 1−β</label><input id="power" class="input" type="number" value="0.8" step="0.05"></div>
+        <div><label class="label">脱落率（%）</label><input id="drop" class="input" type="number" value="15" step="1"></div>
+      </div>
+      <button id="run" class="btn btn-primary mt-16">计算每组最少样本量</button>
+    </div>
+    <div id="out"></div>
+  </div>
+  <div class="card mt-16">
+    <h3>为什么 G*Power 新手容易算错？（最新方法学讨论的共识）</h3>
+    <p>2026 年发表于 SAGE 期刊的方法学研究专门讨论了新手在 G*Power 中做样本量与功效分析时的常见困难：菜单层级深、统计检验模型与假设检验类型不匹配、把“正态性假设”当成填写项等。<strong>样本量计算的本质只有三个要素</strong>：① 效应量有多大；② 你能容忍多高的假阳性率（α）；③ 你希望多大概率抓到真差异（功效 1−β）。</p>
+    <p>本页直接给你纯公式与非中心分布逻辑：基础整数样本量由数值求解 \(P(T_{df,\lambda} \text{ 拒绝域}) = \text{目标功效}\) 得到，其中非中心参数 \(\lambda = d\sqrt{n/2}\)。</p>
+  </div>
+</main>
+<footer class="footer"><div class="container"><p class="muted-sm">© 溯因推演台 Suyin Stats Lab · <a href="https://github.com/AAArrrthur/suyin-stats-lab">GitHub 开源仓库</a> · 参考：<a href="https://journals.sagepub.com/doi/10.1177/10711813261475180">SAGE 2026 G*Power 新手困难研究</a></p></div></footer>
+<script src="../src/stats.js"></script><script src="../src/power.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('inp-mode').addEventListener('change', () => {
+  const raw = $('inp-mode').value === 'raw';
+  $('field-d').classList.toggle('hidden', raw); $('field-raw').classList.toggle('hidden', !raw);
+});
+function calc() {
+  const d = $('inp-mode').value === 'raw' ? Math.abs((+$('delta').value)/(+$('sd').value)) : Math.abs(+$('d').value);
+  const alpha = +$('alpha').value, power = +$('power').value, drop = (+$('drop').value)/100;
+  const r = SuyinPower.findMinSample(n => SuyinPower.twoSampleTPower(n, n, d, alpha, true), power, 3, 100000);
+  const nAdj = Math.ceil(r.n / (1 - drop));
+  const prev = Math.max(2, r.n - 1);
+  const pPrev = SuyinPower.twoSampleTPower(prev, prev, d, alpha, true);
+  $('out').innerHTML = `<div class="card"><h3>结果</h3><div class="method-banner"><div class="tag">有效效应量 Cohen's d = ${d.toFixed(4)}</div><div class="name">每组至少 ${r.n} 例（两组共 ${2*r.n} 例）</div><div class="sum">含 ${(drop*100).toFixed(0)}% 脱落后，建议每组招募 ${nAdj} 例（共 ${2*nAdj} 例）</div></div><div class="box box-green">n = ${r.n} 时精确功效 = ${(r.power*100).toFixed(2)}%（刚刚跨过目标）；n = ${prev} 时功效 = ${(pPrev*100).toFixed(2)}%（还差一点），所以整数解取 ${r.n}。</div></div>`;
+}
+$('run').addEventListener('click', calc); calc();
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>“一组显著、一组不显著”等于两组有差异吗？误区解析与交互作用检验 | 溯因推演台</title>
+  <meta name="description" content="p=0.03 和 p=0.08 不能证明处理组和对照组效果不同！详解显著性差异谬误（difference between significant and not significant），附直接检验差值的在线演示。">
+  <link rel="canonical" href="https://aaarrrthur.github.io/suyin-stats-lab/pages/one-significant-other-not.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav-inner"><a class="brand" href="../index.html"><span class="brand-mark">溯</span><span>溯因推演台 · 逻辑避坑</span></a><nav class="nav-links"><a href="../index.html#wizard">回到逻辑推演器</a><a href="paired-vs-independent.html">配对 vs 独立</a></nav></div></header>
+<main class="container" style="padding:36px 20px 60px;">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="eyebrow">导师审稿意见里最高频的逻辑硬伤之一</div>
+    <h1 style="margin:0 0 10px;">“一组显著、一组不显著”，能说明两组处理效果不同吗？</h1>
+    <p class="muted">经典反例：A 组吃药前后变化 P = 0.04（显著），B 组吃安慰剂前后变化 P = 0.07（不显著），于是论文写“药物有效而安慰剂无效”。<strong>这个推理在统计学上是错的。</strong></p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>用数字亲眼看看为什么错</h3>
+      <p class="muted-sm">假设两组真实变化量几乎一样：A 组变化均值 4.8（SE=2.3），B 组变化均值 4.4（SE=2.3），总样本各 40。A 组检验 P≈0.039，B 组 P≈0.056。它们组间差异有多大？</p>
+      <label class="label">A 组平均变化（如身高 cm 或评分）</label><input id="m1" class="input" type="number" value="4.8" step="0.1">
+      <label class="label">A 组标准差 SD₁</label><input id="s1" class="input" type="number" value="14.5" step="0.1">
+      <label class="label">A 组样本量 n₁</label><input id="n1" class="input" type="number" value="40" step="1">
+      <label class="label">B 组平均变化</label><input id="m2" class="input" type="number" value="4.4" step="0.1">
+      <label class="label">B 组标准差 SD₂</label><input id="s2" class="input" type="number" value="14.6" step="0.1">
+      <label class="label">B 组样本量 n₂</label><input id="n2" class="input" type="number" value="40" step="1">
+      <button id="run" class="btn btn-primary mt-12">直接检验两组变化量之差</button>
+    </div>
+    <div id="out"></div>
+  </div>
+  <div class="card mt-16">
+    <h3>费曼式拆解：显著性不是一条非黑即白的墙</h3>
+    <p>把 P = 0.05 想象成“录取线 60 分”。A 考了 61 分（P=0.04），B 考了 59 分（P=0.07），你能说 A 和 B 的水平有本质差距吗？不能——两人的分数只差 2 分，可能纯属随机波动。</p>
+    <p>流行病学家 Bland 与 Altman 等统计学者专门指出过这一现象：<strong>两个独立效应估计各自与“0”比，显著性不同，不代表两个效应彼此之差显著。</strong>正确做法永远只有一个：直接构造“组间差异的差值”（即交互作用 \( \Delta_A - \Delta_B \)），对这个差值做一次假设检验（例如两组变化量的独立 t 检验，或混合模型中的“时间×组别”交互项）。</p>
+    <div class="box box-amber"><div class="box-title">论文里怎么改最稳</div>不要写“试验组 P&lt;0.05 有效、对照组 P&gt;0.05 无效，因此试验药有效”。改成：“两组干预后变化量的组间均数差为 Δ（95%CI …），直接组间比较 t(df)=…，P=…，提示/尚不足以提示两组干预效应存在差异。”</div>
+  </div>
+</main>
+<footer class="footer"><div class="container"><p class="muted-sm">© 溯因推演台 Suyin Stats Lab · 方法学参考文献：Gelman A, Stern H (2006), “The Difference Between ‘Significant’ and ‘Not Significant’ is not Itself Statistically Significant”, <em>The American Statistician</em>（经典文献，专门讨论显著与不显著的差本身未必显著）</p></div></footer>
+<script src="../src/stats.js"></script>
+<script>
+function calc() {
+  const v = id => +document.getElementById(id).value;
+  const m1=v('m1'), m2=v('m2'), s1=v('s1'), s2=v('s2'), n1=v('n1'), n2=v('n2');
+  const tA = m1/(s1/Math.sqrt(n1)), pA = 2*(1-SuyinStats.tCdf(Math.abs(tA), n1-1));
+  const tB = m2/(s2/Math.sqrt(n2)), pB = 2*(1-SuyinStats.tCdf(Math.abs(tB), n2-1));
+  const seD = Math.sqrt(s1*s1/n1 + s2*s2/n2);
+  const df = Math.pow(s1*s1/n1+s2*s2/n2,2)/(Math.pow(s1*s1/n1,2)/(n1-1)+Math.pow(s2*s2/n2,2)/(n2-1));
+  const tD = (m1-m2)/seD, pD = 2*(1-SuyinStats.tCdf(Math.abs(tD), df));
+  document.getElementById('out').innerHTML = `<div class="card"><h3>三步检验结果对比</h3>
+    <table class="data-table"><thead><tr><th>检验问题</th><th>结果</th><th>结论</th></tr></thead><tbody>
+    <tr><td>A 组变化是否为 0</td><td>P = ${pA.toFixed(3)}</td><td class="${pA<0.05?'badge-bad':'badge-ok'}">${pA<0.05?'显著 ≠ 0':'不显著'}</td></tr>
+    <tr><td>B 组变化是否为 0</td><td>P = ${pB.toFixed(3)}</td><td class="${pB<0.05?'badge-bad':'badge-ok'}">${pB<0.05?'显著 ≠ 0':'不显著'}</td></tr>
+    <tr style="background:#eff6ff;"><td><strong>A 和 B 的变化是否有差异（关键）</strong></td><td><strong>P = ${pD.toFixed(3)}</strong></td><td><strong>${pD<0.05?'组间差异显著':'组间差异不显著'}</strong></td></tr>
+    </tbody></table>
+    <div class="box ${ (pA<0.05)!==(pB<0.05) && pD>=0.05 ? 'box-red':'box-blue'}"><div class="box-title">逻辑诊断</div>${ (pA<0.05)!==(pB<0.05) && pD>=0.05 ? '看到了吗？一组显著、另一组不显著，但直接比较两组差值却 P ≥ 0.05！如果你只分别做单样本检验，就会得出错误的“只有 A 有效”结论。' : '当前输入下，直接检验两组差值（均数差 = '+(m1-m2).toFixed(2)+'，95%CI 检验 P='+pD.toFixed(3)+'）给出的才是组间效应比较的正确证据。'}</div></div>`;
+}
+document.getElementById('run').addEventListener('click', calc); calc();
+</script>
+</body>
+</html>

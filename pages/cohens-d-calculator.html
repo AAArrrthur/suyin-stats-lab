@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cohen's d 效应量在线计算器 — 公式、0.2/0.5/0.8 标准与样本量互推 | 溯因推演台</title>
+  <meta name="description" content="免费在线计算 Cohen's d 效应量（支持直接输入均值和标准差或原始数据），解释 0.2/0.5/0.8 阈值含义，避免把“统计显著”等同于“差异有实际意义”。">
+  <link rel="canonical" href="https://aaarrrthur.github.io/suyin-stats-lab/pages/cohens-d-calculator.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav-inner"><a class="brand" href="../index.html"><span class="brand-mark">溯</span><span>溯因推演台 · 专题速算</span></a><nav class="nav-links"><a href="../index.html#wizard">方法逻辑推演</a><a href="../index.html#analyze">数据体检</a><a href="../index.html#sample-size">样本量计算</a></nav></div></header>
+<main class="container" style="padding:36px 20px 60px;">
+  <div class="card" style="margin-bottom:22px;">
+    <div class="eyebrow">免费工具 · 纯浏览器本地计算</div>
+    <h1 style="margin:0 0 10px;">Cohen's d 效应量在线计算器</h1>
+    <p class="muted">P 值告诉你“差异是不是碰巧”，Cohen's d 告诉你“差异到底有多大”。很多审稿人拒稿理由就是：只报了 P&lt;0.05，完全不看效应量与实际意义。</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>输入两组汇总量（t 检验配套算法）</h3>
+      <div class="grid-2">
+        <div><label class="label">A 组均值 M₁</label><input id="m1" class="input" type="number" value="75.4" step="0.1"></div>
+        <div><label class="label">A 组样本量 n₁</label><input id="n1" class="input" type="number" value="30" step="1"></div>
+        <div><label class="label">A 组标准差 SD₁</label><input id="s1" class="input" type="number" value="10.2" step="0.1"></div>
+        <div><label class="label">B 组均值 M₂</label><input id="m2" class="input" type="number" value="69.1" step="0.1"></div>
+        <div><label class="label">B 组样本量 n₂</label><input id="n2" class="input" type="number" value="32" step="1"></div>
+        <div><label class="label">B 组标准差 SD₂</label><input id="s2" class="input" type="number" value="11.5" step="0.1"></div>
+      </div>
+      <button id="calc" class="btn btn-primary mt-16">计算 Cohen's d 与解读</button>
+    </div>
+    <div id="result"></div>
+  </div>
+  <div class="card mt-16">
+    <h3>原理与常见坑：大白话拆解</h3>
+    <p><strong>公式：</strong>合并标准差 \(s_p = \sqrt{\frac{(n_1-1)SD_1^2 + (n_2-1)SD_2^2}{n_1+n_2-2}}\)，Cohen's d \(= \frac{M_1 - M_2}{s_p}\)。</p>
+    <p><strong>0.2 / 0.5 / 0.8 从哪来？</strong>统计学家 Jacob Cohen 提出的经验参照：0.2 属于小效应（肉眼不容易察觉），0.5 属于中等效应，0.8 属于大效应。注意这<strong>不是放之四海皆准的金科玉律</strong>——在精密物理测量或高通量药物初筛里 d=0.2 可能很值钱，在临床生活质量改善里 d=0.2 可能微不足道。</p>
+    <div class="box box-amber"><div class="box-title">审稿人最常抓的 3 个问题</div><ul><li><strong>“P 显著但 d=0.12 算有意义吗？”</strong>样本量几千上万时，极微小的差异也能 P&lt;0.001，必须同时报告效应量与置信区间。</li><li><strong>配对样本别乱套合并 SD 公式：</strong>配对设计的标准化效应量应除以“差值的标准差”，或明确标注使用前后基线标准差（Morris &amp; DeShon 分类）。</li><li><strong>方差极不齐时：</strong>有些学派主张用各组自己的 SD（Glass's Δ 用对照组 SD），投稿时说明分母用的是什么即可保持一致。</li></ul></div>
+    <p>想知道需要多少样本才能检出这个效应量？去 <a href="../index.html#sample-size">样本量与功效计算器</a>，或先看 <a href="t-test-vs-mann-whitney.html">独立 t 检验 vs Mann-Whitney 怎么选</a>。</p>
+  </div>
+</main>
+<footer class="footer"><div class="container"><p class="muted-sm">© 溯因推演台 Suyin Stats Lab · <a href="https://github.com/AAArrrthur/suyin-stats-lab">GitHub 开源仓库</a> · 本页内容仅供统计学习与方法规则参考</p></div></footer>
+<script src="../src/stats.js"></script>
+<script>
+function run() {
+  const m1v = (id) => document.getElementById(id).value;
+  const m1=+m1v('m1'), m2=+m1v('m2'), s1=+m1v('s1'), s2=+m1v('s2'), n1=+m1v('n1'), n2=+m1v('n2');
+  const sp = Math.sqrt(((n1-1)*s1*s1 + (n2-1)*s2*s2)/(n1+n2-2));
+  const d = (m1-m2)/sp, absd = Math.abs(d);
+  const seD = Math.sqrt((n1+n2)/(n1*n2) + (d*d)/(2*(n1+n2-2)));
+  const lo = d - 1.96*seD, hi = d + 1.96*seD;
+  const mag = absd < 0.2 ? '极小效应（低于传统小效应参照 0.2）' : absd < 0.5 ? '小效应（约 0.2~0.5 之间）' : absd < 0.8 ? '中等效应（约 0.5~0.8 之间）' : '大效应（达到或超过 0.8）';
+  document.getElementById('result').innerHTML = `<div class="card"><h3>计算结果</h3><div class="method-banner"><div class="tag">Cohen's d（正号表示 A 组均值高于 B 组）</div><div class="name">d = ${d.toFixed(4)}</div><div class="sum">量级判读：${mag}</div></div><div class="box box-blue">合并标准差 s<sub>p</sub> = ${sp.toFixed(4)}<br>近似标准误 SE<sub>d</sub> ≈ ${seD.toFixed(4)}，95% 置信区间约为 [${lo.toFixed(3)}, ${hi.toFixed(3)}]</div><p class="muted-sm">若 95% CI 跨过 0（例如包含负值到正值），提示即使点估计有一定效应，方向仍不够稳定。</p></div>`;
+}
+document.getElementById('calc').addEventListener('click', run); run();
+</script>
+</body>
+</html>

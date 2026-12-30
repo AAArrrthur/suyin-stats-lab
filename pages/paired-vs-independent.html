@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>配对样本 vs 独立样本怎么判断？模拟演示配对 t 检验为什么更有功效 | 溯因推演台</title>
+  <meta name="description" content="同一个人前后测、双胞胎配对、按体重匹配的动物实验属于配对设计。误用独立样本 t 检验会丢掉多少统计功效？用本地模拟算给你看。">
+  <link rel="canonical" href="https://aaarrrthur.github.io/suyin-stats-lab/pages/paired-vs-independent.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav-inner"><a class="brand" href="../index.html"><span class="brand-mark">溯</span><span>溯因推演台 · 设计结构</span></a><nav class="nav-links"><a href="../index.html#analyze">配对数据本地检验</a><a href="one-significant-other-not.html">常见 P 值误区</a></nav></div></header>
+<main class="container" style="padding:36px 20px 60px;">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="eyebrow">研究设计里最值钱的“内部信息”：配对</div>
+    <h1 style="margin:0 0 10px;">配对样本 vs 独立样本怎么判断？</h1>
+    <p class="muted">判断标准只有一句话：<strong>两个数据能不能在生物学/逻辑上一一对应起来？</strong>如果第 1 组的第 i 个数和第 2 组的第 i 个数属于同一个人（或同一窝双胞胎、同一个左右眼），它们就不是独立的！</p>
+  </div>
+  <div class="grid-3" style="margin-bottom:20px;">
+    <div class="card"><h3>属于配对设计</h3><ul class="muted"><li>同一组患者治疗前 vs 治疗后</li><li>同一批样本用两台不同仪器重复测定（方法学比较）</li><li>双胞胎随机一个吃 A 药一个吃 B 药</li><li>按初始体重配对后分组的小鼠</li></ul></div>
+    <div class="card"><h3>属于独立设计</h3><ul class="muted"><li>两组互不相关的患者随机分入 A 药组、B 药组</li><li>男组和女组在性别上的某项独立指标（同一对象不可能同时属于两组）</li><li>上海某校学生 vs 北京某校学生的期末成绩</li></ul></div>
+    <div class="card"><h3>易混淆陷阱</h3><ul class="muted"><li><strong>前后测样本量不同</strong>（前测 30 人、后测丢了 10 人剩 20 人）→ 仍属配对！只对 20 个有完整前后数据的人做配对检验，或说明缺失机制。</li><li><strong>名字带“配对”但只是按均值凑组</strong>→ 若两组对象毫无关联，不要硬做配对。</li></ul></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>模拟实验：配对相关系数 r 对 t 值的影响</h3>
+      <p class="muted-sm">假设 30 个人本身基础值差异很大（SD=20），干预平均降低 8 分（前测−后测），个体差值标准差仅 6。固定“前−后”均值差为 8，调节前后测个体间相关强度：</p>
+      <label class="label">前后测个体相关程度</label>
+      <select id="corr-level" class="input"><option value="0.9">强相关（同一人前后高度稳定）</option><option value="0.5">中等相关</option><option value="0">弱相关（随机拼成两列）</option></select>
+      <button id="run" class="btn btn-primary mt-12">用同一批数据跑配对 t vs 独立 t</button>
+    </div>
+    <div id="out"></div>
+  </div>
+  <div class="card mt-16">
+    <h3>数学直觉：分母标准误差了一个“−2r”</h3>
+    <p>配对 t 检验检验的是差值 \(d_i = x_{1i} - x_{2i}\)，差值方差为 \(\text{Var}(d) = \sigma_1^2 + \sigma_2^2 - 2\rho\sigma_1\sigma_2\)。</p>
+    <p>当同一个人的前后值高度相关（ρ 接近 0.9）时，\(-2\rho\sigma_1\sigma_2\) 把个体差异的噪声抵消掉了，差值的标准误大幅缩小，t 值变大、P 值变小！独立 t 检验看不到这个抵消项，白白把“人和人之间本来就有的体质差异”算进了误差里。这就是好的实验设计（配对/随机区组）能省样本的原因。</p>
+  </div>
+</main>
+<footer class="footer"><div class="container"><p class="muted-sm">© 溯因推演台 Suyin Stats Lab · <a href="https://github.com/AAArrrthur/suyin-stats-lab">GitHub 开源仓库</a></p></div></footer>
+<script src="../src/stats.js"></script>
+<script>
+function run(){
+  const rho = +document.getElementById('corr-level').value;
+  let st=98765; function u(){st=(st*1664525+1013904223)>>>0;return (st+0.5)/4294967296;}
+  function rn(){return Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u());}
+  const pre=[], post=[];
+  for(let i=0;i<30;i++){ const base=20*rn(), err=6*rn(); pre.push(100+base); post.push(92+rho*base + Math.sqrt(Math.max(0.02,1-rho*rho))*8*rn() + err*0.3); }
+  const pt=SuyinStats.pairedT(pre,post), it=SuyinStats.independentT(pre,post,true);
+  const seIt = Math.abs(it.ciHigh - it.ciLow) / (2 * SuyinStats.tInv(0.975, it.df));
+  document.getElementById('out').innerHTML = `<div class="card"><h3>同一批 30 人数据两种算法对比</h3>
+    <table class="data-table"><thead><tr><th>检验方法</th><th>t 值</th><th>自由度</th><th>P 值</th></tr></thead><tbody>
+    <tr style="background:#eff6ff;"><td><strong>配对样本 t 检验（正确）</strong></td><td><strong>${pt.statistic.toFixed(2)}</strong></td><td>${pt.df}</td><td class="badge-bad"><strong>${pt.pValue<0.0001?'<0.0001':pt.pValue.toFixed(4)}</strong></td></tr>
+    <tr><td>独立样本 t 检验（错误使用）</td><td>${it.statistic.toFixed(2)}</td><td>${it.df}</td><td>${it.pValue<0.0001?'<0.0001':it.pValue.toFixed(4)}</td></tr>
+    </tbody></table>
+    <div class="box box-blue">配对差值标准差 = <strong>${pt.sd.toFixed(2)}</strong>（原始前后标准差约 ${pt.sd1.toFixed(1)} 与 ${pt.sd2.toFixed(1)}）。同一批数据，独立 t 检验的标准误约为 ${seIt.toFixed(2)}，配对 t 检验的标准误缩小到了 ${pt.se.toFixed(2)}。</div></div>`;
+}
+document.getElementById('run').addEventListener('click', run); run();
+</script>
+</body>
+</html>

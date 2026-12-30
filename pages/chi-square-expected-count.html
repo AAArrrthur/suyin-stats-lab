@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>卡方检验期望频数小于 5 怎么办？Fisher 精确检验在线计算 | 溯因推演台</title>
+  <meta name="description" content="四格表期望频数 E<5 或样本量 N<40 时还能做 Pearson 卡方吗？在线计算期望频数、Pearson 卡方与 Fisher 精确双侧 P 值，附论文报告写法。">
+  <link rel="canonical" href="https://aaarrrthur.github.io/suyin-stats-lab/pages/chi-square-expected-count.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav-inner"><a class="brand" href="../index.html"><span class="brand-mark">溯</span><span>溯因推演台 · 分类资料</span></a><nav class="nav-links"><a href="../index.html#analyze">更多检验与三线表</a><a href="t-test-vs-mann-whitney.html">t 检验误区</a></nav></div></header>
+<main class="container" style="padding:36px 20px 60px;">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="eyebrow">2×2 四格表专用 · 精确超几何分布计算</div>
+    <h1 style="margin:0 0 10px;">卡方期望频数 &lt; 5 怎么办？在线试算 Fisher 精确检验</h1>
+    <p class="muted">国内医学教材经典口诀：N ≥ 40 且所有期望频数 T ≥ 5 用 Pearson 卡方；N ≥ 40 但有 1 ≤ T &lt; 5 用连续性校正或 Fisher；N &lt; 40 或 T &lt; 1 直接用 Fisher。本页把数值算给你看。</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>输入四格表观察频数</h3>
+      <p class="muted-sm">行是组别，列是“事件发生 / 未发生”。</p>
+      <table class="data-table" style="margin-bottom:14px;"><thead><tr><th></th><th>事件发生</th><th>未发生</th></tr></thead><tbody>
+        <tr><td><strong>组 1（暴露/试验）</strong></td><td><input id="a" class="input" type="number" value="2" min="0"></td><td><input id="b" class="input" type="number" value="28" min="0"></td></tr>
+        <tr><td><strong>组 2（对照）</strong></td><td><input id="c" class="input" type="number" value="9" min="0"></td><td><input id="d" class="input" type="number" value="21" min="0"></td></tr>
+      </tbody></table>
+      <div class="row gap-8 wrap"><button id="run" class="btn btn-primary">计算卡方与 Fisher</button><button id="demo2" class="btn btn-ghost btn-sm">换个常规样本例子</button></div>
+    </div>
+    <div id="out"></div>
+  </div>
+  <div class="card mt-16">
+    <h3>“期望频数 E”到底是什么？怎么手算核对？</h3>
+    <p>假设两组的事件发生率原本相同（原假设 H₀ 成立），那么第 i 行、第 j 列格子“按理应该有多少例”，就是期望频数 E：</p>
+    <p style="text-align:center;font-size:16px;"><strong>E<sub>ij</sub> = （第 i 行合计 × 第 j 列合计）÷ 总样本量 N</strong></p>
+    <p>注意：判据看的是<strong>期望频数 E</strong>，不是你表格里实际填的观察数 O！有时候你某格观察数是 0，但只要期望频数 E ≥ 5，卡方近似依然可以用（格子为 0 本身不构成不能用卡方的理由，除非 O=0 导致 E 也极小）。</p>
+    <div class="box box-amber"><div class="box-title">为什么 Fisher 结果和卡方结果 P 值差很多时千万别挑着报？</div>审稿人只要打开你的四格表心算一下行合计×列合计/N，立刻就能发现 E&lt;5。如果别人用 Fisher 得到 P=0.08，你拿未校正卡方 P=0.04 发文章，属于典型的“选择性报告统计方法”。</div>
+  </div>
+</main>
+<footer class="footer"><div class="container"><p class="muted-sm">© 溯因推演台 Suyin Stats Lab · 开源地址：<a href="https://github.com/AAArrrthur/suyin-stats-lab">github.com/AAArrrthur/suyin-stats-lab</a></p></div></footer>
+<script src="../src/stats.js"></script><script src="../src/dataio.js"></script>
+<script>
+function run(){
+  const v=id=>+document.getElementById(id).value;
+  const tab=[[v('a'),v('b')],[v('c'),v('d')]];
+  if(tab.flat().some(x=>x<0)) return;
+  const cs=SuyinStats.chiSquare(tab), f=SuyinStats.fisherExact2x2(tab);
+  const r1=tab[0][0]+tab[0][1], r2=tab[1][0]+tab[1][1], c1=tab[0][0]+tab[1][0], c2=tab[0][1]+tab[1][1], N=r1+r2;
+  const exp=[[r1*c1/N, r1*c2/N],[r2*c1/N, r2*c2/N]];
+  const useF = cs.minExpected < 5 || N < 40;
+  document.getElementById('out').innerHTML = `<div class="card"><h3>结果与推荐口径</h3>
+    <div class="box ${useF?'box-amber':'box-green'}"><div class="box-title">${useF?'触发小样本条件：建议报告 Fisher 精确检验':'期望频数充足：Pearson 卡方可用'}</div><p style="margin:0;">最小期望频数 E<sub>min</sub> = <strong>${cs.minExpected.toFixed(2)}</strong>（总样本 N = ${N}，小于 5 的期望格子数 ${cs.cellsBelow5}/4）</p></div>
+    <table class="data-table"><thead><tr><th>检验</th><th>统计量</th><th>P 值（双侧）</th></tr></thead><tbody>
+      <tr><td>Pearson 卡方</td><td>χ²(${cs.df}) = ${cs.statistic.toFixed(3)}</td><td class="${cs.pValue<0.05?'badge-bad':''}">${cs.pValue<0.001?'<0.001':cs.pValue.toFixed(4)}</td></tr>
+      <tr style="background:#f8fafc;"><td><strong>Fisher 精确概率检验</strong></td><td>OR = ${Number.isFinite(f.oddsRatio)?f.oddsRatio.toFixed(3):'∞'}</td><td><strong class="${f.pValue<0.05?'badge-bad':''}">${f.pValue<0.001?'<0.001':f.pValue.toFixed(4)}</strong></td></tr>
+    </tbody></table>
+    <p class="muted-sm">期望频数四格分别为：${exp.map(r=>r.map(x=>x.toFixed(2)).join(' / ')).join(' 与 ')}</p>
+    <pre class="method-para">统计学方法：采用 Fisher 精确概率检验比较两组事件发生率差异，事件以例数（百分比）表示，优势比 OR = ${Number.isFinite(f.oddsRatio)?f.oddsRatio.toFixed(3):'∞'}，双侧 P = ${f.pValue.toFixed(4)}（选择 Fisher 精确检验的依据为部分格子期望频数小于 5）。</pre>
+  </div>`;
+}
+document.getElementById('run').addEventListener('click', run);
+document.getElementById('demo2').addEventListener('click', ()=>{ a.value=38;b.value=12;c.value=24;d.value=26; run(); });
+run();
+</script>
+</body>
+</html>
