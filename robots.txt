@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aaarrrthur.github.io/suyin-stats-lab/sitemap.xml
