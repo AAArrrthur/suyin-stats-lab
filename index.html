@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>溯因推演台 — 实验设计与统计方法逻辑校验工作台（纯本地、零 API）</title>
+  <meta name="description" content="选统计方法前先过一遍逻辑推演器：自动推荐检验方法、给出推理链与排除理由、审稿人风险预检，支持 CSV 本地体检、三线表导出与样本量功效计算。数据不上传服务器。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">溯</span>
+        <span>溯因推演台 <small>Suyin Stats Lab</small></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#wizard">方法逻辑推演</a>
+        <a href="#analyze">数据体检与三线表</a>
+        <a href="#sample-size">样本量与功效</a>
+        <a href="#articles">避坑专题</a>
+      </nav>
+      <span class="pill pill-green">100% 本地运行 · 数据不出浏览器</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">不替你“算命”给结论，而是把选方法的逻辑摊开给你看</div>
+          <h1>实验设计与统计方法<br><span class="accent">逻辑校验工作台</span></h1>
+          <p class="lead">跑 SPSS / Python 算出表格很容易，难的是向导师和审稿人解释：<strong>为什么用这个方法，而不是另一个？</strong><br>溯因推演台用确定性规则引擎（<strong>0 大模型 API、运行成本为 0</strong>）帮你做方法选择推演、前提检验、常见误选拦截与三线表生成。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#wizard">① 先做方法逻辑推演</a>
+            <a class="btn btn-ghost" href="#analyze">② 直接上传 CSV 体检</a>
+            <a class="btn btn-ghost" href="#sample-size">样本量计算（免费）</a>
+          </div>
+          <div class="hero-facts">
+            <div><strong>51 项</strong><span>与 SciPy 数值对拍通过</span></div>
+            <div><strong>0 上传</strong><span>原始数据只在本地浏览器算</span></div>
+            <div><strong>双口径</strong><span>常规惯例 vs 稳健方法对照</span></div>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card-title">一张表看懂：溯因推演台 vs 传统统计软件</div>
+          <table class="compare-mini">
+            <thead><tr><th>对比维度</th><th>传统在线统计工具</th><th>溯因推演台</th></tr></thead>
+            <tbody>
+              <tr><td>核心定位</td><td>你给方法，我出数字</td><td><strong>先帮你推方法，再算数字</strong></td></tr>
+              <tr><td>选错拦截</td><td>一般不提示（算错照样出表）</td><td>列出 2–3 个最易误选方法与排除理由</td></tr>
+              <tr><td>方差/正态翻车</td><td>照出不报错</td><td>给「常规 vs 稳健」双结果对照与应对话术</td></tr>
+              <tr><td>数据隐私</td><td>上传至服务器</td><td>纯本地 JS 计算，断网也能用</td></tr>
+              <tr><td>AI 合规风险</td><td>调用大模型（受生成式 AI 监管）</td><td>0 LLM 调用，无生成式 AI 合规负担</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Logic Wizard -->
+    <section id="wizard" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-num">01</span>
+          <div>
+            <h2>统计方法逻辑推演器</h2>
+            <p class="muted">按研究问题 → 结局类型 → 设计结构 → 前提条件逐步回答。每一步选择都会生成可追溯推理链和审稿人风险预检。</p>
+          </div>
+          <button id="wizard-reset" class="btn btn-sm btn-ghost">重置问题</button>
+        </div>
+        <div class="wizard-layout">
+          <div id="wizard-questions" class="wizard-questions"></div>
+          <div class="wizard-result">
+            <div id="wizard-output" class="card result-sticky"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Data Analysis -->
+    <section id="analyze" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-num">02</span>
+          <div>
+            <h2>数据本地体检 · 方法执行 · 三线表生成</h2>
+            <p class="muted">支持直接上传 CSV、点击内置示例或粘贴数值。所有计算在浏览器内完成，刷新即销毁，不留存任何数据。</p>
+          </div>
+        </div>
+
+        <div class="tabs" id="analyze-tabs">
+          <button class="tab active" data-tab="continuous">均值 / 秩次差异检验（t / Welch / 非参数 / ANOVA）</button>
+          <button class="tab" data-tab="categorical">分类比例检验（卡方 / Fisher 精确）</button>
+          <button class="tab" data-tab="correlation">相关分析（Pearson / Spearman）</button>
+        </div>
+
+        <!-- Tab A: Continuous -->
+        <div class="tab-panel" id="panel-continuous">
+          <div class="grid-2">
+            <div class="card">
+              <h3>1. 选择设计结构 & 导入数据</h3>
+              <label class="label">实验设计</label>
+              <select id="cont-mode" class="input">
+                <option value="two_indep">两组独立样本（不同人）</option>
+                <option value="paired">两组配对/前后测（同一人两次测）</option>
+                <option value="multi_indep">多组独立样本（≥3 组）</option>
+                <option value="one_sample">单组样本 vs 已知参考均值 μ₀</option>
+              </select>
+
+              <div class="sample-bar">
+                <span class="muted-sm">一键载入示例：</span>
+                <div id="sample-buttons" class="chip-group"></div>
+              </div>
+
+              <label class="label">CSV 数据（首行为列名，逗号分隔；也可从 Excel 复制列粘贴）</label>
+              <textarea id="cont-csv" class="input code-area" rows="8" spellcheck="false" placeholder="组别A,组别B&#10;62.1,68.3&#10;59.8,71.2"></textarea>
+              <div class="row gap-8 wrap">
+                <label class="btn btn-sm btn-ghost file-label">上传 CSV 文件<input type="file" id="cont-file" accept=".csv,.txt" hidden></label>
+                <button id="cont-parse" class="btn btn-sm btn-ghost">刷新列名</button>
+                <span id="cont-parse-info" class="muted-sm"></span>
+              </div>
+
+              <div id="col-selectors" class="col-selectors"></div>
+
+              <div class="row gap-12 end">
+                <button id="cont-run" class="btn btn-primary">开始本地体检与检验</button>
+              </div>
+              <p class="muted-sm">提示：「常规惯例 vs 稳健推荐」对照会自动展示普通方法在前提不满足时与推荐方法的差异，方便你向导师/审稿人解释。</p>
+            </div>
+
+            <div id="cont-results">
+              <div class="card placeholder-card">
+                <p>👈 先在左侧点击「载入示例」或粘贴你的 CSV，然后点「开始本地体检与检验」。</p>
+                <p class="muted-sm">你会看到：描述统计、正态性/方差齐性体检、推荐与常规方法双口径对照、论文三线表（可复制/导出 Word）与“统计学方法”段落模板。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab B: Categorical -->
+        <div class="tab-panel hidden" id="panel-categorical">
+          <div class="grid-2">
+            <div class="card">
+              <h3>四格表 / 列联表检验</h3>
+              <p class="muted-sm">每行一个组，每列一个结局类别（如“有效 / 无效”）。自动计算期望频数 E，检查是否触发 Fisher 精确检验条件。</p>
+              <div class="chip-group mb-12">
+                <button class="chip" data-cat-demo="big">载入示例：常规样本量（2×2）</button>
+                <button class="chip" data-cat-demo="small">载入示例：小样本罕见事件（E&lt;5）</button>
+              </div>
+              <label class="label">表格数据（首行与首列为标签，空格或逗号分隔数值）</label>
+              <textarea id="cat-text" class="input code-area" rows="5" spellcheck="false">有效,无效
+试验组,38,12
+对照组,24,26</textarea>
+              <button id="cat-run" class="btn btn-primary mt-12">运行卡方 / Fisher 检验</button>
+            </div>
+            <div id="cat-results"></div>
+          </div>
+        </div>
+
+        <!-- Tab C: Correlation -->
+        <div class="tab-panel hidden" id="panel-correlation">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Pearson / Spearman 相关分析</h3>
+              <label class="label">粘贴两列数值（首行为变量名，用逗号分隔）</label>
+              <textarea id="corr-text" class="input code-area" rows="8" spellcheck="false">学习时长,测验得分</textarea>
+              <div class="row gap-12 end wrap mt-12">
+                <button id="corr-demo" class="btn btn-sm btn-ghost">载入示例</button>
+                <button id="corr-run" class="btn btn-primary">计算相关</button>
+              </div>
+            </div>
+            <div id="corr-results"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Sample Size -->
+    <section id="sample-size" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-num">03</span>
+          <div>
+            <h2>样本量与统计功效计算器（免费工具）</h2>
+            <p class="muted">基于非中心 t 分布与非中心 F 分布精确计算（与 SciPy 对拍误差 &lt; 10⁻¹¹），支持脱落率放大与最小整数样本量反解。</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <label class="label">计算场景</label>
+            <select id="power-mode" class="input">
+              <option value="two_t">两独立样本均值差（独立 t 检验，给定效应量 d）</option>
+              <option value="one_t">单样本或配对差值均值（单样本 t 检验，给定效应量 d）</option>
+              <option value="two_p">两独立样本率比较（p₁ vs p₂，Cohen's h 正态近似）</option>
+              <option value="anova">单因素方差分析（多组独立，给定 Cohen's f）</option>
+            </select>
+
+            <div id="power-dynamic"></div>
+
+            <div class="grid-3 mt-12">
+              <div><label class="label">显著性水平 α</label><input id="power-alpha" class="input" type="number" step="0.01" value="0.05"></div>
+              <div><label class="label">目标检验功效 1−β</label><input id="power-target" class="input" type="number" step="0.05" value="0.8"></div>
+              <div><label class="label">预计脱落率（%）</label><input id="power-dropout" class="input" type="number" step="1" value="10"></div>
+            </div>
+            <label class="label mt-12">检验侧别</label>
+            <select id="power-sided" class="input"><option value="2">双侧检验（常用）</option><option value="1">单侧检验</option></select>
+            <button id="power-run" class="btn btn-primary mt-16">计算所需样本量</button>
+          </div>
+          <div id="power-results"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Articles / SEO -->
+    <section id="articles" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-num">04</span>
+          <div>
+            <h2>统计避坑专题与免费速算页</h2>
+            <p class="muted">每个专题解决一个导师/审稿人最常在批注里指出的真实误区，可直接收藏或发给同门。</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <a class="card article-card" href="pages/cohens-d-calculator.html"><h3>Cohen's d 效应量速算与判断标准</h3><p>均值差除以标准差到底代表什么？0.2 / 0.5 / 0.8 阈值怎么来的，样本量与效应量如何互推？</p><span class="link-text">打开计算器 →</span></a>
+          <a class="card article-card" href="pages/sample-size-two-sample.html"><h3>两组独立比较样本量怎么算？</h3><p>不用 G*Power 图形界面也能算：公式拆解、功效曲线含义、脱落率为什么要这么除。</p><span class="link-text">在线计算样本量 →</span></a>
+          <a class="card article-card" href="pages/one-significant-other-not.html"><h3>“一组显著、一组不显著”的误区</h3><p>为什么 p=0.03 和 p=0.08 不能证明两组处理效果有差别？审稿人最爱抓的逻辑硬伤。</p><span class="link-text">看交互作用推演 →</span></a>
+          <a class="card article-card" href="pages/t-test-vs-mann-whitney.html"><h3>独立 t 检验 vs Mann-Whitney U</h3><p>正态性到底检验什么？偏态数据该不该立刻放弃 t 检验？Wilcoxon 检验的真名和边界。</p><span class="link-text">对比决策路径 →</span></a>
+          <a class="card article-card" href="pages/chi-square-expected-count.html"><h3>卡方期望频数 &lt; 5 怎么办？</h3><p>2×2 表的 N&lt;40 与 1≤T&lt;5 老口诀和新证据：什么时候用 Fisher，什么时候用连续性校正。</p><span class="link-text">试算 Fisher 精确检验 →</span></a>
+          <a class="card article-card" href="pages/paired-vs-independent.html"><h3>配对设计 vs 独立设计怎么判断</h3><p>“随机分组”和“按体重配对分组”有什么区别？把配对数据当成独立样本做会错在哪？</p><span class="link-text">用模拟数看功效差异 →</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>溯因推演台（Suyin Stats Lab）</strong> · 开源纯前端统计逻辑校验工作台（MIT License）
+        <p class="muted-sm">免责声明：本工具提供标准化数值计算与统计方法选择规则参考，不构成针对具体研究课题的一对一统计咨询意见。正式发表前请结合研究设计、预注册方案与学科惯例复核。</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/AAArrrthur/suyin-stats-lab" target="_blank" rel="noopener">GitHub 开源仓库</a>
+        <a href="https://www.consort-statement.org/" target="_blank" rel="noopener">CONSORT 规范</a>
+        <a href="https://www.strobe-statement.org/" target="_blank" rel="noopener">STROBE 规范</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="src/stats.js"></script>
+  <script src="src/power.js"></script>
+  <script src="src/engine.js"></script>
+  <script src="src/dataio.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
