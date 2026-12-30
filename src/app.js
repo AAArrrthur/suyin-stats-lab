@@ -311,7 +311,7 @@
         </div>
       `;
 
-      const bodyForWord = $('three-table-holder').innerHTML + `<h3>常规与稳健口径对照</h3>${compareHtml.replace(/<button[^>]*>.*?\u003c/button>/g, '')}` + `<h3>统计方法描述模板</h3><p>${esc(para)}</p>`;
+      const bodyForWord = $('three-table-holder').innerHTML + `<h3>常规与稳健口径对照</h3>${compareHtml.replace(/<button[^>]*>.*?<\/button>/g, '')}` + `<h3>统计方法描述模板</h3><p>${esc(para)}</p>`;
       lastAnalysis = { bodyHtml: bodyForWord, title: '溯因推演台_三线表与统计方法报告' };
 
       $('btn-copy-table').addEventListener('click', async () => {
